@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>加热管欧姆校核工具</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='white' stroke='black' stroke-width='12'/><text x='50' y='72' font-size='60' font-weight='900' font-family='Arial Black, sans-serif' fill='black' text-anchor='middle'>Z</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "SimHei", "Helvetica Neue", Arial, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+            padding: 30px 36px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 16px;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: bold;
+            color: #222;
+            margin-bottom: 4px;
+        }
+
+        /* Mode selector */
+        .mode-selector {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .mode-selector label {
+            font-size: 15px;
+            font-weight: bold;
+            color: #444;
+        }
+
+        .mode-selector select {
+            padding: 8px 16px;
+            font-size: 15px;
+            border: 2px solid #999;
+            border-radius: 6px;
+            background: #fff;
+            cursor: pointer;
+            min-width: 280px;
+            font-family: inherit;
+        }
+
+        .mode-selector select:focus {
+            outline: none;
+            border-color: #333;
+        }
+
+        /* Info bar: reviewer + date */
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 10px 16px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .info-bar .info-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+        }
+
+        .info-bar .info-item label {
+            font-weight: bold;
+            color: #555;
+            white-space: nowrap;
+        }
+
+        .info-bar input[type="text"],
+        .info-bar input[type="date"] {
+            padding: 5px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .info-bar input:focus {
+            outline: none;
+            border-color: #666;
+        }
+
+        /* Table */
+        .ohm-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .ohm-table th,
+        .ohm-table td {
+            border: 1px solid #bbb;
+            padding: 8px 12px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .ohm-table th {
+            background: #e8e8e8;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .ohm-table .label-cell {
+            background: #f5f5f5;
+            font-weight: 500;
+            white-space: nowrap;
+            width: 210px;
+        }
+
+        /* Swapped colors: input cells now orange, calc cells now green */
+        .ohm-table .input-cell {
+            background: #fce4cc;
+            /* Orange for user input */
+        }
+
+        .ohm-table .calc-cell {
+            background: #e2efda;
+            /* Green for calculated */
+            font-weight: bold;
+        }
+
+        .ohm-table .section-header {
+            background: #d9d9d9;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .ohm-table input[type="number"] {
+            width: 100%;
+            border: 1px solid #aaa;
+            padding: 4px 8px;
+            font-size: 14px;
+            font-family: inherit;
+            background: transparent;
+            text-align: right;
+        }
+
+        .ohm-table input[type="number"]:focus {
+            outline: none;
+            border-color: #333;
+            background: #fff;
+        }
+
+        .ohm-table .result-value {
+            text-align: right;
+            font-weight: bold;
+            padding: 4px 8px;
+            min-height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .ohm-table .range-label {
+            text-align: center;
+            font-size: 13px;
+            color: #666;
+        }
+
+        /* Validation hint */
+        .hint-bar {
+            margin-bottom: 16px;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.6;
+            display: none;
+        }
+
+        .hint-bar.has-warning {
+            display: block;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+        }
+
+        .hint-bar.all-ok {
+            display: block;
+            background: #d4edda;
+            border: 1px solid #28a745;
+            color: #155724;
+        }
+
+        .hint-bar .hint-title {
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        /* Buttons */
+        .btn-bar {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .btn {
+            padding: 10px 32px;
+            font-size: 15px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.2s;
+        }
+
+        .btn-primary {
+            background: #333;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #555;
+        }
+
+        .btn-secondary {
+            background: #888;
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: #aaa;
+        }
+
+        /* Author footer */
+        .author-footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 16px;
+            border-top: 1px solid #ddd;
+            font-size: 13px;
+            color: #888;
+        }
+
+        .author-footer a {
+            color: #666;
+            text-decoration: none;
+        }
+
+        .author-footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Section dividers */
+        .section-divider {
+            height: 16px;
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: #fff;
+                padding: 0;
+            }
+
+            .container {
+                box-shadow: none;
+                padding: 10px 20px;
+                max-width: 100%;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .btn-bar {
+                display: none !important;
+            }
+
+            .hint-bar {
+                display: none !important;
+            }
+
+            .mode-selector select {
+                border: none;
+                padding: 0;
+                font-weight: bold;
+                background: transparent;
+                -webkit-appearance: none;
+                -moz-appearance: none;
+                appearance: none;
+            }
+
+            .info-bar input[type="text"],
+            .info-bar input[type="date"] {
+                border: none;
+                padding: 0;
+                background: transparent;
+            }
+
+            .ohm-table input[type="number"] {
+                border: none;
+                padding: 0;
+                background: transparent;
+            }
+
+            .ohm-table .input-cell {
+                background: #fce4cc !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .ohm-table .calc-cell {
+                background: #e2efda !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .ohm-table .section-header {
+                background: #d9d9d9 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .ohm-table th {
+                background: #e8e8e8 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .ohm-table .label-cell {
+                background: #f5f5f5 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .container {
+                padding: 16px;
+            }
+
+            .info-bar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .mode-selector {
+                flex-direction: column;
+            }
+
+            .mode-selector select {
+                min-width: 100%;
+            }
+
+            .ohm-table .label-cell {
+                width: 170px;
+                font-size: 13px;
+            }
+
+            .ohm-table input[type="number"] {
+                font-size: 13px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>加热管欧姆校核工具</h1>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="mode-selector no-print">
+            <label for="modeSelect">检查模式：</label>
+            <select id="modeSelect" onchange="switchMode()">
+                <option value="power">根据功率做欧姆检查</option>
+                <option value="resistance">根据冷态电阻做欧姆检查</option>
+            </select>
+        </div>
+
+        <!-- Info Bar -->
+        <div class="info-bar">
+            <div class="info-item">
+                <label>产品号码：</label>
+                <input type="text" id="productNo" placeholder="请输入产品号码" style="width:140px;">
+            </div>
+            <div class="info-item">
+                <label>直管号码：</label>
+                <input type="text" id="tubeNo" placeholder="请输入直管号码" style="width:140px;">
+            </div>
+            <div class="info-item">
+                <label>校核人员：</label>
+                <input type="text" id="reviewer" placeholder="请输入校核人员" style="width:100px;">
+            </div>
+            <div class="info-item">
+                <label>日期：</label>
+                <input type="date" id="checkDate">
+            </div>
+        </div>
+
+        <!-- Hint bar for validation -->
+        <div class="hint-bar" id="hintBar">
+            <div class="hint-title" id="hintTitle"></div>
+            <div id="hintContent"></div>
+        </div>
+
+        <!-- ==================== Mode 1: By Power ==================== -->
+        <div id="modePower">
+            <table class="ohm-table">
+                <thead>
+                    <tr>
+                        <th style="width:210px;">参数名称</th>
+                        <th style="width:160px;">数值</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- 基本参数 -->
+                    <tr>
+                        <td class="label-cell">电压 （V）</td>
+                        <td class="input-cell"><input type="number" id="p_voltage" step="1" oninput="calcPower()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">功率值 (W)</td>
+                        <td class="input-cell"><input type="number" id="p_power" step="0.01" oninput="calcPower()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">功率范围 (%)</td>
+                        <td class="input-cell" style="display:flex;align-items:center;gap:4px;">
+                            <input type="number" id="p_powerRangeHigh" step="0.1" oninput="calcPower()" style="width:50%;">
+                            <span>~</span>
+                            <input type="number" id="p_powerRangeLow" step="0.1" oninput="calcPower()" style="width:50%;">
+                        </td>
+                    </tr>
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="label-cell">辊压长度 (mm)</td>
+                        <td class="input-cell"><input type="number" id="p_rollLength" step="0.1" oninput="calcPower()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">辊压长度公差 (mm)</td>
+                        <td class="input-cell" style="display:flex;align-items:center;gap:4px;">
+                            <input type="number" id="p_rollTolHigh" step="0.1" oninput="calcPower()" style="width:50%;">
+                            <span>~</span>
+                            <input type="number" id="p_rollTolLow" step="0.1" oninput="calcPower()" style="width:50%;">
+                        </td>
+                    </tr>
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="label-cell">实测功率值 (W)</td>
+                        <td class="input-cell"><input type="number" id="p_measuredPower" step="0.001" oninput="calcPower()"></td>
+                    </tr>
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="label-cell">实际切断电阻值 (&Omega;)</td>
+                        <td class="input-cell"><input type="number" id="p_actualCutR" step="0.001" oninput="calcPower()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">实际灌粉后电阻值 (&Omega;)</td>
+                        <td class="input-cell"><input type="number" id="p_actualFillR" step="0.001" oninput="calcPower()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">实际辊压后电阻值 (&Omega;)</td>
+                        <td class="input-cell"><input type="number" id="p_actualRollR" step="0.001" oninput="calcPower()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">实际最终电阻值 (&Omega;)</td>
+                        <td class="input-cell"><input type="number" id="p_actualFinalR" step="0.001" oninput="calcPower()"></td>
+                    </tr>
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="label-cell">实际切管长度 (mm)</td>
+                        <td class="input-cell"><input type="number" id="p_actualCutL" step="0.1" oninput="calcPower()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">实际辊压长度 (mm)</td>
+                        <td class="input-cell"><input type="number" id="p_actualRollL" step="0.01" oninput="calcPower()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">冷端长度确认 (mm)</td>
+                        <td class="input-cell"><input type="number" id="p_coldEndL" step="0.1" oninput="calcPower()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">最终长度确认 (mm)</td>
+                        <td class="input-cell"><input type="number" id="p_finalL" step="0.1" oninput="calcPower()"></td>
+                    </tr>
+
+                    <!-- Calculated Results -->
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="section-header" colspan="2">计算结果</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">切管长度 (mm)</td>
+                        <td class="calc-cell"><div class="result-value" id="p_calcCutL">-</div></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">欧姆切断值 (&Omega;)</td>
+                        <td class="calc-cell"><div class="result-value" id="p_calcOhmCut">-</div></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">辊压后电阻值范围 (&Omega;)</td>
+                        <td class="calc-cell" style="display:flex;align-items:center;gap:4px;">
+                            <div class="result-value" id="p_calcRollR_low" style="flex:1;">-</div>
+                            <span class="range-label">~</span>
+                            <div class="result-value" id="p_calcRollR_high" style="flex:1;">-</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">最终电阻值范围 (&Omega;)</td>
+                        <td class="calc-cell" style="display:flex;align-items:center;gap:4px;">
+                            <div class="result-value" id="p_calcFinalR_low" style="flex:1;">-</div>
+                            <span class="range-label">~</span>
+                            <div class="result-value" id="p_calcFinalR_high" style="flex:1;">-</div>
+                        </td>
+                    </tr>
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="label-cell">温度系数 C</td>
+                        <td class="calc-cell"><div class="result-value" id="p_calcC">-</div></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ==================== Mode 2: By Cold Resistance ==================== -->
+        <div id="modeResistance" style="display:none;">
+            <table class="ohm-table">
+                <thead>
+                    <tr>
+                        <th style="width:210px;">参数名称</th>
+                        <th style="width:160px;">数值</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- 基本参数 -->
+                    <tr>
+                        <td class="label-cell">电压 （V）</td>
+                        <td class="input-cell"><input type="number" id="r_voltage" step="1" oninput="calcResistance()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">功率范围 (%)</td>
+                        <td class="input-cell" style="display:flex;align-items:center;gap:4px;">
+                            <input type="number" id="r_powerRangeHigh" step="0.1" oninput="calcResistance()" style="width:50%;">
+                            <span>~</span>
+                            <input type="number" id="r_powerRangeLow" step="0.1" oninput="calcResistance()" style="width:50%;">
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">冷态电阻值范围 (&Omega;)</td>
+                        <td class="input-cell" style="display:flex;align-items:center;gap:4px;">
+                            <input type="number" id="r_coldR_low" step="0.01" oninput="calcResistance()" style="width:50%;">
+                            <span>~</span>
+                            <input type="number" id="r_coldR_high" step="0.01" oninput="calcResistance()" style="width:50%;">
+                        </td>
+                    </tr>
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="label-cell">辊压长度 (mm)</td>
+                        <td class="input-cell"><input type="number" id="r_rollLength" step="0.1" oninput="calcResistance()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">辊压长度公差 (mm)</td>
+                        <td class="input-cell" style="display:flex;align-items:center;gap:4px;">
+                            <input type="number" id="r_rollTolHigh" step="0.1" oninput="calcResistance()" style="width:50%;">
+                            <span>~</span>
+                            <input type="number" id="r_rollTolLow" step="0.1" oninput="calcResistance()" style="width:50%;">
+                        </td>
+                    </tr>
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="label-cell">实测功率值 (W)</td>
+                        <td class="input-cell"><input type="number" id="r_measuredPower" step="0.001" oninput="calcResistance()"></td>
+                    </tr>
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="label-cell">实际切断电阻值 (&Omega;)</td>
+                        <td class="input-cell"><input type="number" id="r_actualCutR" step="0.001" oninput="calcResistance()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">实际灌粉后电阻值 (&Omega;)</td>
+                        <td class="input-cell"><input type="number" id="r_actualFillR" step="0.001" oninput="calcResistance()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">实际辊压后电阻值 (&Omega;)</td>
+                        <td class="input-cell"><input type="number" id="r_actualRollR" step="0.001" oninput="calcResistance()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">实际最终电阻值 (&Omega;)</td>
+                        <td class="input-cell"><input type="number" id="r_actualFinalR" step="0.001" oninput="calcResistance()"></td>
+                    </tr>
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="label-cell">实际切管长度 (mm)</td>
+                        <td class="input-cell"><input type="number" id="r_actualCutL" step="0.1" oninput="calcResistance()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">实际辊压长度 (mm)</td>
+                        <td class="input-cell"><input type="number" id="r_actualRollL" step="0.01" oninput="calcResistance()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">冷端长度确认 (mm)</td>
+                        <td class="input-cell"><input type="number" id="r_coldEndL" step="0.1" oninput="calcResistance()"></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">最终长度确认 (mm)</td>
+                        <td class="input-cell"><input type="number" id="r_finalL" step="0.1" oninput="calcResistance()"></td>
+                    </tr>
+
+                    <!-- Calculated Results -->
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="section-header" colspan="2">计算结果</td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">切管长度 (mm)</td>
+                        <td class="calc-cell"><div class="result-value" id="r_calcCutL">-</div></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">欧姆切断值 (&Omega;)</td>
+                        <td class="calc-cell"><div class="result-value" id="r_calcOhmCut">-</div></td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">辊压后电阻值范围 (&Omega;)</td>
+                        <td class="calc-cell" style="display:flex;align-items:center;gap:4px;">
+                            <div class="result-value" id="r_calcRollR_low" style="flex:1;">-</div>
+                            <span class="range-label">~</span>
+                            <div class="result-value" id="r_calcRollR_high" style="flex:1;">-</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="label-cell">最终电阻值范围 (&Omega;)</td>
+                        <td class="calc-cell" style="display:flex;align-items:center;gap:4px;">
+                            <div class="result-value" id="r_calcFinalR_low" style="flex:1;">-</div>
+                            <span class="range-label">~</span>
+                            <div class="result-value" id="r_calcFinalR_high" style="flex:1;">-</div>
+                        </td>
+                    </tr>
+                    <tr class="section-divider"><td colspan="2"></td></tr>
+                    <tr>
+                        <td class="label-cell">温度系数 C</td>
+                        <td class="calc-cell"><div class="result-value" id="r_calcC">-</div></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Buttons -->
+        <div class="btn-bar no-print">
+            <button class="btn btn-primary" onclick="window.print()">打印 / 输出</button>
+            <button class="btn btn-secondary" onclick="resetCurrentMode()">重置</button>
+        </div>
+
+        <!-- Author Footer -->
+        <div class="author-footer">
+            Author: OliverChow | Email: <a href="mailto:zhougw@gmail.com">zhougw@gmail.com</a>
+        </div>
+    </div>
+
+    <script>
+        // Set today's date as default
+        (function () {
+            var today = new Date();
+            var yyyy = today.getFullYear();
+            var mm = String(today.getMonth() + 1).padStart(2, '0');
+            var dd = String(today.getDate()).padStart(2, '0');
+            document.getElementById('checkDate').value = yyyy + '-' + mm + '-' + dd;
+        })();
+
+        function getVal(id) {
+            var v = parseFloat(document.getElementById(id).value);
+            return isNaN(v) ? null : v;
+        }
+
+        function setVal(id, value) {
+            document.getElementById(id).textContent = value;
+        }
+
+        function fmt1(v) { return v.toFixed(1); }
+        function fmt2(v) { return v.toFixed(2); }
+        function fmtInt(v) { return Math.round(v).toString(); }
+
+        // ============ Validation Hint ============
+        // Field label mapping for friendly names
+        var fieldLabels = {
+            p_voltage: '电压', p_power: '功率值',
+            p_powerRangeHigh: '功率范围(上限)', p_powerRangeLow: '功率范围(下限)',
+            p_rollLength: '辊压长度', p_rollTolHigh: '辊压长度公差(上限)', p_rollTolLow: '辊压长度公差(下限)',
+            p_measuredPower: '实测功率值',
+            p_actualCutR: '实际切断电阻值', p_actualFillR: '实际灌粉后电阻值',
+            p_actualRollR: '实际辊压后电阻值', p_actualFinalR: '实际最终电阻值',
+            p_actualCutL: '实际切管长度', p_actualRollL: '实际辊压长度',
+            r_voltage: '电压',
+            r_powerRangeHigh: '功率范围(上限)', r_powerRangeLow: '功率范围(下限)',
+            r_coldR_low: '冷态电阻值范围(下限)', r_coldR_high: '冷态电阻值范围(上限)',
+            r_rollLength: '辊压长度', r_rollTolHigh: '辊压长度公差(上限)', r_rollTolLow: '辊压长度公差(下限)',
+            r_measuredPower: '实测功率值',
+            r_actualCutR: '实际切断电阻值', r_actualFillR: '实际灌粉后电阻值',
+            r_actualRollR: '实际辊压后电阻值', r_actualFinalR: '实际最终电阻值',
+            r_actualCutL: '实际切管长度', r_actualRollL: '实际辊压长度'
+        };
+
+        function showHint(mode, missingIds) {
+            var bar = document.getElementById('hintBar');
+            var title = document.getElementById('hintTitle');
+            var content = document.getElementById('hintContent');
+
+            bar.className = 'hint-bar';
+
+            if (missingIds.length > 0) {
+                bar.classList.add('has-warning');
+                title.textContent = '以下必填信息尚未填写，计算结果可能不完整：';
+                var names = missingIds.map(function (id) { return fieldLabels[id] || id; });
+                content.textContent = names.join('、');
+            } else {
+                bar.classList.add('all-ok');
+                title.textContent = '所有必填信息已填写完毕，计算结果正常。';
+                content.textContent = '';
+            }
+        }
+
+        function hideHint() {
+            var bar = document.getElementById('hintBar');
+            bar.className = 'hint-bar';
+        }
+
+        // ============ Mode 1: By Power ============
+        function calcPower() {
+            var V = getVal('p_voltage');
+            var P = getVal('p_power');
+            var pRangeH = getVal('p_powerRangeHigh');
+            var pRangeL = getVal('p_powerRangeLow');
+            var rollL = getVal('p_rollLength');
+            var rollTolH = getVal('p_rollTolHigh');
+            var rollTolL = getVal('p_rollTolLow');
+            var measP = getVal('p_measuredPower');
+            var actCutR = getVal('p_actualCutR');
+            var actFillR = getVal('p_actualFillR');
+            var actRollR = getVal('p_actualRollR');
+            var actFinalR = getVal('p_actualFinalR');
+            var actCutL = getVal('p_actualCutL');
+            var actRollL = getVal('p_actualRollL');
+
+            // Collect missing fields
+            var required = [
+                ['p_voltage', V], ['p_power', P],
+                ['p_powerRangeHigh', pRangeH], ['p_powerRangeLow', pRangeL],
+                ['p_rollLength', rollL], ['p_rollTolHigh', rollTolH], ['p_rollTolLow', rollTolL],
+                ['p_measuredPower', measP],
+                ['p_actualCutR', actCutR], ['p_actualFillR', actFillR],
+                ['p_actualRollR', actRollR], ['p_actualFinalR', actFinalR],
+                ['p_actualCutL', actCutL], ['p_actualRollL', actRollL]
+            ];
+            var missing = required.filter(function (r) { return r[1] === null; }).map(function (r) { return r[0]; });
+
+            if (missing.length > 0) {
+                showHint('power', missing);
+                // Still try to calculate what we can
+                tryPartialCalcPower(V, P, pRangeH, pRangeL, rollL, rollTolH, rollTolL, measP, actCutR, actFillR, actRollR, actFinalR, actCutL, actRollL);
+                return;
+            }
+
+            // Prevent division by zero
+            if (P === 0 || measP === 0 || actRollL === 0 || actFinalR === 0) {
+                setVal('p_calcCutL', 'Error');
+                setVal('p_calcOhmCut', 'Error');
+                setVal('p_calcRollR_low', 'Error');
+                setVal('p_calcRollR_high', 'Error');
+                setVal('p_calcFinalR_low', 'Error');
+                setVal('p_calcFinalR_high', 'Error');
+                setVal('p_calcC', 'Error');
+                return;
+            }
+
+            showHint('power', []);
+
+            // E22: 切管长度
+            var calcCutL = (rollL + (rollTolH + rollTolL) / 2) * actCutL / actRollL;
+            setVal('p_calcCutL', fmt1(calcCutL));
+
+            // E23: 欧姆切断值
+            var calcOhmCut = measP / P / (pRangeH / 200 + pRangeL / 200 + 1) * actFillR + actCutR - actFillR;
+            setVal('p_calcOhmCut', fmt2(calcOhmCut));
+
+            var pRangeMid = (pRangeH / 100 + pRangeL / 100) / 2;
+            var pRangeHalf = (pRangeH / 100 - pRangeL / 100) / 2;
+
+            // D24/E24: 辊压后电阻值范围
+            var rollR_low = measP * actRollR / (P * (pRangeMid + 1)) / (1 + pRangeHalf / 2) + 0.005;
+            var rollR_high = measP * actRollR / (P * (pRangeMid + 1)) / (1 - pRangeHalf / 2) - 0.005;
+            setVal('p_calcRollR_low', fmt2(rollR_low));
+            setVal('p_calcRollR_high', fmt2(rollR_high));
+
+            // D25/E25: 最终电阻值范围
+            var finalR_low = measP / (P * (pRangeMid + 1)) * actFinalR / (1 + pRangeHalf) + 0.005;
+            var finalR_high = measP / (P * (pRangeMid + 1)) * actFinalR / (1 - pRangeHalf) - 0.005;
+            setVal('p_calcFinalR_low', fmt2(finalR_low));
+            setVal('p_calcFinalR_high', fmt2(finalR_high));
+
+            // E27: 温度系数 C
+            var C = V * V / measP / actFinalR;
+            setVal('p_calcC', fmt2(C));
+        }
+
+        function tryPartialCalcPower(V, P, pRangeH, pRangeL, rollL, rollTolH, rollTolL, measP, actCutR, actFillR, actRollR, actFinalR, actCutL, actRollL) {
+            // Try to compute each result if its dependencies are available
+            // 切管长度: needs rollL, rollTolH, rollTolL, actCutL, actRollL
+            if (rollL !== null && rollTolH !== null && rollTolL !== null && actCutL !== null && actRollL !== null && actRollL !== 0) {
+                setVal('p_calcCutL', fmt1((rollL + (rollTolH + rollTolL) / 2) * actCutL / actRollL));
+            } else { setVal('p_calcCutL', '-'); }
+
+            // 欧姆切断值: needs measP, P, pRangeH, pRangeL, actFillR, actCutR
+            if (measP !== null && P !== null && pRangeH !== null && pRangeL !== null && actFillR !== null && actCutR !== null && P !== 0) {
+                setVal('p_calcOhmCut', fmt2(measP / P / (pRangeH / 200 + pRangeL / 200 + 1) * actFillR + actCutR - actFillR));
+            } else { setVal('p_calcOhmCut', '-'); }
+
+            // 辊压后电阻值范围: needs measP, P, pRangeH, pRangeL, actRollR
+            if (measP !== null && P !== null && pRangeH !== null && pRangeL !== null && actRollR !== null && P !== 0) {
+                var pRangeMid = (pRangeH / 100 + pRangeL / 100) / 2;
+                var pRangeHalf = (pRangeH / 100 - pRangeL / 100) / 2;
+                setVal('p_calcRollR_low', fmt2(measP * actRollR / (P * (pRangeMid + 1)) / (1 + pRangeHalf / 2) + 0.005));
+                setVal('p_calcRollR_high', fmt2(measP * actRollR / (P * (pRangeMid + 1)) / (1 - pRangeHalf / 2) - 0.005));
+            } else { setVal('p_calcRollR_low', '-'); setVal('p_calcRollR_high', '-'); }
+
+            // 最终电阻值范围: needs measP, P, pRangeH, pRangeL, actFinalR
+            if (measP !== null && P !== null && pRangeH !== null && pRangeL !== null && actFinalR !== null && P !== 0) {
+                var pRangeMid2 = (pRangeH / 100 + pRangeL / 100) / 2;
+                var pRangeHalf2 = (pRangeH / 100 - pRangeL / 100) / 2;
+                setVal('p_calcFinalR_low', fmt2(measP / (P * (pRangeMid2 + 1)) * actFinalR / (1 + pRangeHalf2) + 0.005));
+                setVal('p_calcFinalR_high', fmt2(measP / (P * (pRangeMid2 + 1)) * actFinalR / (1 - pRangeHalf2) - 0.005));
+            } else { setVal('p_calcFinalR_low', '-'); setVal('p_calcFinalR_high', '-'); }
+
+            // 温度系数: needs V, measP, actFinalR
+            if (V !== null && measP !== null && actFinalR !== null && measP !== 0 && actFinalR !== 0) {
+                setVal('p_calcC', fmt2(V * V / measP / actFinalR));
+            } else { setVal('p_calcC', '-'); }
+        }
+
+        // ============ Mode 2: By Cold Resistance ============
+        function calcResistance() {
+            var V = getVal('r_voltage');
+            var pRangeH = getVal('r_powerRangeHigh');
+            var pRangeL = getVal('r_powerRangeLow');
+            var coldR_low = getVal('r_coldR_low');
+            var coldR_high = getVal('r_coldR_high');
+            var rollL = getVal('r_rollLength');
+            var rollTolH = getVal('r_rollTolHigh');
+            var rollTolL = getVal('r_rollTolLow');
+            var measP = getVal('r_measuredPower');
+            var actCutR = getVal('r_actualCutR');
+            var actFillR = getVal('r_actualFillR');
+            var actRollR = getVal('r_actualRollR');
+            var actFinalR = getVal('r_actualFinalR');
+            var actCutL = getVal('r_actualCutL');
+            var actRollL = getVal('r_actualRollL');
+
+            // Collect missing fields
+            var required = [
+                ['r_voltage', V],
+                ['r_powerRangeHigh', pRangeH], ['r_powerRangeLow', pRangeL],
+                ['r_coldR_low', coldR_low], ['r_coldR_high', coldR_high],
+                ['r_rollLength', rollL], ['r_rollTolHigh', rollTolH], ['r_rollTolLow', rollTolL],
+                ['r_measuredPower', measP],
+                ['r_actualCutR', actCutR], ['r_actualFillR', actFillR],
+                ['r_actualRollR', actRollR], ['r_actualFinalR', actFinalR],
+                ['r_actualCutL', actCutL], ['r_actualRollL', actRollL]
+            ];
+            var missing = required.filter(function (r) { return r[1] === null; }).map(function (r) { return r[0]; });
+
+            if (missing.length > 0) {
+                showHint('resistance', missing);
+                tryPartialCalcResistance(V, pRangeH, pRangeL, coldR_low, coldR_high, rollL, rollTolH, rollTolL, measP, actCutR, actFillR, actRollR, actFinalR, actCutL, actRollL);
+                return;
+            }
+
+            // Prevent division by zero
+            if (measP === 0 || actRollL === 0 || actFinalR === 0) {
+                setVal('r_calcCutL', 'Error');
+                setVal('r_calcOhmCut', 'Error');
+                setVal('r_calcRollR_low', 'Error');
+                setVal('r_calcRollR_high', 'Error');
+                setVal('r_calcFinalR_low', 'Error');
+                setVal('r_calcFinalR_high', 'Error');
+                setVal('r_calcC', 'Error');
+                return;
+            }
+
+            showHint('resistance', []);
+
+            // E22: 切管长度
+            var calcCutL = (rollL + (rollTolH + rollTolL) / 2) * actCutL / actRollL;
+            setVal('r_calcCutL', fmt1(calcCutL));
+
+            // E23: 欧姆切断值
+            var coldR_mid = (coldR_low + coldR_high) / 2;
+            var calcOhmCut = coldR_mid / actFinalR * actFillR + actCutR - actFillR;
+            setVal('r_calcOhmCut', fmt2(calcOhmCut));
+
+            var pRangeHalf = (pRangeH / 100 - pRangeL / 100) / 2;
+
+            // D24/E24: 辊压后电阻值范围
+            var rollR_low = coldR_mid / actFinalR * actRollR / (1 + pRangeHalf / 2) + 0.005;
+            var rollR_high = coldR_mid / actFinalR * actRollR / (1 - pRangeHalf / 2) - 0.005;
+            setVal('r_calcRollR_low', fmt2(rollR_low));
+            setVal('r_calcRollR_high', fmt2(rollR_high));
+
+            // D25/E25: 最终电阻值范围 = coldR_low ~ coldR_high
+            setVal('r_calcFinalR_low', fmt2(coldR_low));
+            setVal('r_calcFinalR_high', fmt2(coldR_high));
+
+            // E26: 温度系数 C
+            var C = V * V / measP / actFinalR;
+            setVal('r_calcC', fmt2(C));
+        }
+
+        function tryPartialCalcResistance(V, pRangeH, pRangeL, coldR_low, coldR_high, rollL, rollTolH, rollTolL, measP, actCutR, actFillR, actRollR, actFinalR, actCutL, actRollL) {
+            // 切管长度
+            if (rollL !== null && rollTolH !== null && rollTolL !== null && actCutL !== null && actRollL !== null && actRollL !== 0) {
+                setVal('r_calcCutL', fmt1((rollL + (rollTolH + rollTolL) / 2) * actCutL / actRollL));
+            } else { setVal('r_calcCutL', '-'); }
+
+            // 欧姆切断值
+            if (coldR_low !== null && coldR_high !== null && actFinalR !== null && actFillR !== null && actCutR !== null && actFinalR !== 0) {
+                var coldR_mid = (coldR_low + coldR_high) / 2;
+                setVal('r_calcOhmCut', fmt2(coldR_mid / actFinalR * actFillR + actCutR - actFillR));
+            } else { setVal('r_calcOhmCut', '-'); }
+
+            // 辊压后电阻值范围
+            if (coldR_low !== null && coldR_high !== null && pRangeH !== null && pRangeL !== null && actFinalR !== null && actRollR !== null && actFinalR !== 0) {
+                var coldR_mid2 = (coldR_low + coldR_high) / 2;
+                var pRangeHalf = (pRangeH / 100 - pRangeL / 100) / 2;
+                setVal('r_calcRollR_low', fmt2(coldR_mid2 / actFinalR * actRollR / (1 + pRangeHalf / 2) + 0.005));
+                setVal('r_calcRollR_high', fmt2(coldR_mid2 / actFinalR * actRollR / (1 - pRangeHalf / 2) - 0.005));
+            } else { setVal('r_calcRollR_low', '-'); setVal('r_calcRollR_high', '-'); }
+
+            // 最终电阻值范围
+            if (coldR_low !== null && coldR_high !== null) {
+                setVal('r_calcFinalR_low', fmt2(coldR_low));
+                setVal('r_calcFinalR_high', fmt2(coldR_high));
+            } else { setVal('r_calcFinalR_low', '-'); setVal('r_calcFinalR_high', '-'); }
+
+            // 温度系数
+            if (V !== null && measP !== null && actFinalR !== null && measP !== 0 && actFinalR !== 0) {
+                setVal('r_calcC', fmt2(V * V / measP / actFinalR));
+            } else { setVal('r_calcC', '-'); }
+        }
+
+        // ============ Mode Switch ============
+        function switchMode() {
+            var mode = document.getElementById('modeSelect').value;
+            if (mode === 'power') {
+                document.getElementById('modePower').style.display = 'block';
+                document.getElementById('modeResistance').style.display = 'none';
+            } else {
+                document.getElementById('modePower').style.display = 'none';
+                document.getElementById('modeResistance').style.display = 'block';
+            }
+            hideHint();
+        }
+
+        // ============ Reset ============
+        function resetCurrentMode() {
+            var mode = document.getElementById('modeSelect').value;
+            var container = mode === 'power' ? document.getElementById('modePower') : document.getElementById('modeResistance');
+            var inputs = container.querySelectorAll('input[type="number"]');
+            inputs.forEach(function (input) {
+                input.value = '';
+            });
+
+            var prefix = mode === 'power' ? 'p_' : 'r_';
+            setVal(prefix + 'calcCutL', '-');
+            setVal(prefix + 'calcOhmCut', '-');
+            setVal(prefix + 'calcRollR_low', '-');
+            setVal(prefix + 'calcRollR_high', '-');
+            setVal(prefix + 'calcFinalR_low', '-');
+            setVal(prefix + 'calcFinalR_high', '-');
+            setVal(prefix + 'calcC', '-');
+
+            hideHint();
+        }
+    </script>
+
+</body>
+
+</html>
